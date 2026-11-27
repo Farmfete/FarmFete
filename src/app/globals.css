@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* FarmFete brand (H4): forest green, ivory, navy. shadcn/ui token names. */
+:root {
+  /* website defaults (overridden per property by the theme) */
+  --site-field: #2e5134; --site-canopy: #1d3523; --site-ivory: #f5f3e6; --site-ink: #1e2b45; --site-marigold: #e8a13a; --site-haze: #c8d2bf;
+  --site-on-field: #f5f3e6; --site-btn-bg: #2e5134; --site-btn-text: #f5f3e6; --site-btn-alt: #1e2b45; --site-radius: 999px; --site-card-radius: 4px;
+  --site-font-heading: var(--font-young-serif), Georgia, serif; --site-font-sub: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --site-font-body: var(--font-hanken), ui-sans-serif, system-ui, sans-serif; --site-heading-case: none; --site-heading-tracking: -0.01em;
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.012 95);      /* ivory */
+  --foreground: oklch(0.26 0.06 262);       /* navy */
+  --card: oklch(0.995 0.006 95);
+  --card-foreground: oklch(0.26 0.06 262);
+  --popover: oklch(0.995 0.006 95);
+  --popover-foreground: oklch(0.26 0.06 262);
+  --primary: oklch(0.42 0.09 152);          /* forest green */
+  --primary-foreground: oklch(0.985 0.012 95);
+  --secondary: oklch(0.95 0.02 110);
+  --secondary-foreground: oklch(0.26 0.06 262);
+  --muted: oklch(0.955 0.012 95);
+  --muted-foreground: oklch(0.5 0.03 262);
+  --accent: oklch(0.93 0.035 150);
+  --accent-foreground: oklch(0.3 0.07 152);
+  --destructive: oklch(0.58 0.2 27);
+  --border: oklch(0.9 0.015 95);
+  --input: oklch(0.9 0.015 95);
+  --ring: oklch(0.42 0.09 152);
+  --sidebar: oklch(0.26 0.06 262);
+  --sidebar-foreground: oklch(0.96 0.01 95);
+  --sidebar-primary: oklch(0.78 0.11 150);
+  --sidebar-accent: oklch(0.32 0.06 262);
+}
+
+@theme inline {
+  /* public website (src/app/(public)): green carries the surface, ivory is reading paper, navy ink, marigold accent */
+  /* website tokens: the Owner's theme sets --site-* on .site (src/lib/content/theme.ts) */
+  --color-field: var(--site-field);
+  --color-canopy: var(--site-canopy);
+  --color-ivory: var(--site-ivory);
+  --color-ink: var(--site-ink);
+  --color-marigold: var(--site-marigold);
+  --color-haze: var(--site-haze);
+  --color-on-field: var(--site-on-field);
+  --font-display: var(--site-font-heading);
+  --font-text: var(--site-font-body);
+  --font-sub: var(--site-font-sub);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ── public website ─────────────────────────────────────────────────────────── */
+.site {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--site-font-body);
+  font-feature-settings: "kern";
+  -webkit-font-smoothing: antialiased;
+}
+.site :focus-visible {
+  outline: 3px solid var(--color-marigold);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.site h1, .site h2, .site h3 { font-family: var(--site-font-heading); font-weight: 400; letter-spacing: var(--site-heading-tracking); text-transform: var(--site-heading-case); text-wrap: balance; }
+/* subtext: intros and the line under headings */
+.site .sub { font-family: var(--site-font-sub); }
+@layer components {
+/* buttons follow the theme: main (filled) and outline */
+.site .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--site-radius); padding: 0.65rem 1.25rem; font-weight: 500; line-height: 1.2; transition: filter 150ms ease, background-color 150ms ease; }
+.site .btn-main { background: var(--site-btn-bg); color: var(--site-btn-text); }
+.site .btn-main:hover { filter: brightness(1.12); }
+.site .btn-outline { border: 1px solid color-mix(in srgb, var(--site-btn-alt) 45%, transparent); color: var(--site-btn-alt); }
+.site .btn-outline:hover { border-color: var(--site-btn-alt); }
+.site .btn-light { background: var(--site-on-field); color: var(--site-field); }
+.site .btn-light:hover { filter: brightness(0.94); }
+.site .btn:disabled { opacity: 0.5; }
+.site .btn-on-brand { border: 1px solid color-mix(in srgb, var(--site-on-field) 55%, transparent); color: var(--site-on-field); }
+.site .btn-on-brand:hover { border-color: var(--site-on-field); }
+}
+.site p { text-wrap: pretty; }
+.site .measure { max-width: 64ch; }
+.site .prose-site p + p { margin-top: 0.9em; }
+.site .prose-site { line-height: 1.65; }
+/* the night strip: horizontal scroll with snap on small screens */
+.nights { scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-ivory) 30%, transparent) transparent; }
+.nights > * { scroll-snap-align: start; }
+@media (prefers-reduced-motion: no-preference) {
+  .night-fill { transition: background-color 180ms ease, color 180ms ease; }
+}

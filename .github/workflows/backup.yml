@@ -1,0 +1,43 @@
+# Nightly encrypted database backup to an S3-compatible bucket in India (AWS ap-south-1 or R2),
+# plus a weekly restore drill into a throwaway Postgres that proves the backup opens and balances.
+name: backup
+on:
+  schedule:
+    - cron: "30 20 * * *"   # 02:00 IST nightly
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency: { group: backup, cancel-in-progress: false }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Postgres 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q && sudo apt-get install -yq postgresql-client-17
+      - name: Dump, encrypt, upload
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_S3_URI: ${{ secrets.BACKUP_S3_URI }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_AUTH: "1"
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ap-south-1
+        run: PATH=/usr/lib/postgresql/17/bin:$PATH scripts/backup.sh ./out
+      - name: Restore drill (Sundays)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ "$(date -u +%u)" = "7" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ] || exit 0
+          docker run -d --name pg -e POSTGRES_PASSWORD=drill -p 5432:5432 postgres:17
+          sleep 8
+          psql "postgresql://postgres:drill@localhost:5432/postgres" -c "CREATE DATABASE drill"
+          PATH=/usr/lib/postgresql/17/bin:$PATH scripts/restore.sh ./out/*[0-9]Z.dump.gpg "postgresql://postgres:drill@localhost:5432/drill" | tee drill.txt
+          grep -q "trial balance difference (paise): 0" drill.txt

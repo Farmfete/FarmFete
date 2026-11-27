@@ -1,0 +1,37 @@
+# Every push and pull request: schema / RLS / route-audit checks, types, lint, unit + integration
+# tests against a real Postgres, a production build, and the end-to-end journey in Chrome.
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request: {}
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["54322:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:54322/ff_ci
+      DIRECT_URL: postgresql://postgres@localhost:54322/ff_ci
+      TEST_DATABASE_URL: postgresql://postgres@localhost:54322/ff_test
+      PRISMA_SCHEMA_ENGINE_BINARY: /bin/true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run verify
+      - run: npx next typegen && npm run build
+        env: { NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
