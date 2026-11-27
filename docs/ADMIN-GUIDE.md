@@ -49,3 +49,11 @@ Once Razorpay approves the account (PAN and bank verification):
 2. Add the webhook in Razorpay pointing to `/api/webhooks/razorpay`, and set its secret in Vercel.
 3. Redeploy.
 4. Property → Connections shows "Live".
+
+## Background jobs and the Vercel plan
+
+On Vercel's free (Hobby) plan, scheduled jobs can run only once a day, so `vercel.json` runs each job once nightly. Held dates are still released when they expire. Messages, calendar sync and payment checks run once a day instead of every few minutes.
+
+Before taking real bookings, either:
+- upgrade to Vercel Pro and copy `docs/vercel.pro.json` over `vercel.json` (every-minute schedules); or
+- have an outside scheduler call `/api/cron/<job>` with the `CRON_SECRET` header at those intervals.

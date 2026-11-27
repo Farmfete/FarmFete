@@ -14,67 +14,67 @@
   "crons": [
     {
       "path": "/api/cron/release-holds",
-      "schedule": "* * * * *"
+      "schedule": "0 19 * * *"
     },
     {
       "path": "/api/cron/calendar-sync",
-      "schedule": "*/15 * * * *"
+      "schedule": "3 19 * * *"
     },
     {
       "path": "/api/cron/payments-reconcile",
-      "schedule": "*/5 * * * *"
+      "schedule": "6 19 * * *"
     },
     {
       "path": "/api/cron/pre-arrival",
-      "schedule": "0 3 * * *"
+      "schedule": "9 19 * * *"
     },
     {
       "path": "/api/cron/notify-dispatch",
-      "schedule": "* * * * *"
+      "schedule": "12 19 * * *"
     },
     {
       "path": "/api/cron/notify-send",
-      "schedule": "* * * * *"
+      "schedule": "15 19 * * *"
     },
     {
       "path": "/api/cron/notify-escalate",
-      "schedule": "*/5 * * * *"
+      "schedule": "18 19 * * *"
     },
     {
       "path": "/api/cron/notify-digest",
-      "schedule": "35 2 * * *"
+      "schedule": "21 19 * * *"
     },
     {
       "path": "/api/cron/guest-journey",
-      "schedule": "0 4 * * *"
+      "schedule": "24 19 * * *"
     },
     {
       "path": "/api/cron/marketing",
-      "schedule": "15 4 * * *"
+      "schedule": "27 19 * * *"
     },
     {
       "path": "/api/cron/crm",
-      "schedule": "*/5 * * * *"
+      "schedule": "30 19 * * *"
     },
     {
       "path": "/api/cron/books",
-      "schedule": "17 * * * *"
+      "schedule": "33 19 * * *"
     },
     {
       "path": "/api/cron/owner-report",
-      "schedule": "40 * * * *"
+      "schedule": "36 19 * * *"
     },
     {
       "path": "/api/cron/privacy",
-      "schedule": "30 21 * * *"
+      "schedule": "39 19 * * *"
     },
     {
       "path": "/api/cron/weekly-export",
-      "schedule": "50 * * * 1"
+      "schedule": "42 19 * * *"
     },
     {
       "path": "/api/cron/imports",
-      "schedule": "* * * * *"
+      "schedule": "45 19 * * *"
     }
   ]
 }

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "bom1"
+  ],
+  "functions": {
+    "src/app/api/cron/[job]/route.ts": {
+      "maxDuration": 300
+    },
+    "src/app/api/webhooks/razorpay/route.ts": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/release-holds",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/calendar-sync",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/payments-reconcile",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/pre-arrival",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/notify-dispatch",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/notify-send",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/notify-escalate",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/notify-digest",
+      "schedule": "35 2 * * *"
+    },
+    {
+      "path": "/api/cron/guest-journey",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/marketing",
+      "schedule": "15 4 * * *"
+    },
+    {
+      "path": "/api/cron/crm",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/books",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/owner-report",
+      "schedule": "40 * * * *"
+    },
+    {
+      "path": "/api/cron/privacy",
+      "schedule": "30 21 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-export",
+      "schedule": "50 * * * 1"
+    },
+    {
+      "path": "/api/cron/imports",
+      "schedule": "* * * * *"
+    }
+  ]
+}
