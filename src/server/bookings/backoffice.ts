@@ -513,9 +513,10 @@ export const taskBoard = defineOp({ perm: "task.read" }, async ({ db }, from: st
 
 export const setTaskState = defineOp({ perm: ["task.work", "task.manage"] }, async ({ db, actor }, taskId: string, state: "IN_PROGRESS" | "SUBMITTED" | "APPROVED" | "CANCELLED") => {
   const a = staffOnly(actor);
-  const t = await db.task.findUnique({ where: { id: taskId }, select: { id: true, state: true, propertyId: true } });
+  const t = await db.task.findUnique({ where: { id: taskId }, select: { id: true, state: true, propertyId: true, photoRequired: true } });
   if (!t) throw new NotFound("Task not found");
   if ((state === "APPROVED" || state === "CANCELLED") && !a.permissions.has("task.manage")) throw new AccessDenied();
+  if (state === "SUBMITTED" && t.photoRequired) throw new InvalidRequest("This task needs a photo: open it and send it with a photo");
   const now = new Date();
   await db.task.update({
     where: { id: taskId },

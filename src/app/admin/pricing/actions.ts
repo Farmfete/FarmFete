@@ -5,6 +5,7 @@ import { checked, fields, runForm, type FormState } from "@/lib/forms";
 import {
   addStayRule, bulkEditRates, deleteRule, deleteSeason, loadHolidays, saveDiscountCap, savePromo, saveRatePlan, saveRule, saveSeason,
   saveUnitRate, setStayRuleActive,
+  applyWeekChange,
 } from "@/server/pricing/admin";
 
 // Owner-only: every op here is guarded by pricing.manage and audited.
@@ -76,4 +77,15 @@ export async function promoAction(id: string | null, _p: FormState, f: FormData)
     id ? "Saved." : "Promo code created.",
     done,
   );
+}
+
+export async function weekChangeAction(_p: FormState, f: FormData): Promise<FormState> {
+  const v = fields(f, "mode", "adjustType", "value", "minNights", "unitId");
+  const unitIds = f.get("allVillas") === "on" ? f.getAll("allUnitIds").map(String) : [v.unitId];
+  let msg = "";
+  const r = await runForm(
+    () => applyWeekChange.action({ unitIds, mondays: f.getAll("monday").map(String), mode: v.mode as "set", adjustType: v.adjustType as "PERCENT", value: v.value, minNights: v.minNights }),
+    "", (d) => { msg = `${v.mode === "clear" ? "Removed the change from" : "Set the change for"} ${d.weeks} week${d.weeks === 1 ? "" : "s"}${d.villas > 1 ? ` in ${d.villas} villas` : ""}.`; done(); revalidatePath("/admin/pricing/weeks"); },
+  );
+  return r?.ok ? { ok: true, message: msg } : r;
 }

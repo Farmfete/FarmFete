@@ -37,7 +37,7 @@ export default async function TaskBoard({ searchParams }: PageProps<"/manager/ta
         <span className="text-xs">{t.state.replace(/_/g, " ").toLowerCase()}</span>
         {t.state === "SCHEDULED" || t.state === "ASSIGNED" || t.state === "ACCEPTED" || t.state === "REOPENED" ? <ActionButton action={taskStateAction.bind(null, t.id, "IN_PROGRESS")} label="Start" /> : null}
         {t.state !== "SUBMITTED" && t.state !== "APPROVED" ? <ActionButton action={taskStateAction.bind(null, t.id, "SUBMITTED")} label="Done" /> : null}
-        {canManage && t.state === "SUBMITTED" ? <ActionButton action={taskStateAction.bind(null, t.id, "APPROVED")} label="Approve" /> : null}
+        {canManage && t.state === "SUBMITTED" ? <Link href="/staff/approvals" className="text-xs underline">Check and approve</Link> : null}
       </div>
     </li>
   );
@@ -46,6 +46,8 @@ export default async function TaskBoard({ searchParams }: PageProps<"/manager/ta
     <div className="space-y-4">
       <PageHeader title="Task board" subtitle="Room prep, set-ups and deep cleans are created automatically from bookings and follow them when dates change.">
         <div className="flex items-center gap-2 text-sm">
+          {canManage ? <Link href="/staff/tasks/new" className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">+ Assign a task</Link> : null}
+          {canManage ? <Link href="/staff/approvals" className="underline">Check finished tasks</Link> : null}
           <Link href={`/manager/tasks?from=${addDays(from, -days)}`} className="underline">Earlier</Link>
           <Link href="/manager/tasks" className="underline">Today</Link>
           <Link href={`/manager/tasks?from=${addDays(from, days)}`} className="underline">Later</Link>

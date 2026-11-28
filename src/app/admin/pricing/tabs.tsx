@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   ["/admin/pricing", "Calendar"],
   ["/admin/pricing/rates", "Rates & rules"],
+  ["/admin/pricing/weeks", "Week by week"],
   ["/admin/pricing/seasons", "Seasons & stay rules"],
   ["/admin/pricing/promos", "Promo codes"],
   ["/admin/pricing/quote", "What would a guest pay?"],

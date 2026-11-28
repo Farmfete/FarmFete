@@ -44,8 +44,10 @@ function SeasonFields({ s, units }: { s?: Season; units: Data["units"] }) {
 export default async function Seasons() {
   const data = await seasonList.page();
   const today = todayLocal();
-  const upcoming = data.seasons.filter((s) => iso(s.endDate) > today);
-  const past = data.seasons.filter((s) => iso(s.endDate) <= today);
+  const weekly = data.seasons.filter((s) => s.source.startsWith("week:") && iso(s.endDate) > today);
+  const seasons = data.seasons.filter((s) => !s.source.startsWith("week:"));
+  const upcoming = seasons.filter((s) => iso(s.endDate) > today);
+  const past = seasons.filter((s) => iso(s.endDate) <= today);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Card>
@@ -71,6 +73,7 @@ export default async function Seasons() {
                     <span className="text-sm text-muted-foreground">
                       {formatDate(iso(s.startDate))} → {formatDate(addDays(iso(s.endDate), -1))} · <span className="text-foreground">{effect(s)}</span>
                       {s.minNights && s.minNights > 1 ? ` · ${s.minNights}-night minimum` : ""}{s.unit ? ` · ${s.unit.name}` : ""}
+                      <span className="ml-3 rounded-md border px-2 py-0.5 text-xs text-foreground">Edit</span>
                     </span>
                   </summary>
                   <div className="space-y-3 border-t p-3">
@@ -83,6 +86,7 @@ export default async function Seasons() {
             ))}
             {upcoming.length === 0 ? <li className="p-3 text-sm text-muted-foreground">No upcoming seasons.</li> : null}
           </ul>
+          {weekly.length ? <p className="text-sm text-muted-foreground">{weekly.length} week{weekly.length === 1 ? "" : "s"} have their own price change; see <a className="underline" href="/admin/pricing/weeks">Week by week</a>.</p> : null}
           {past.length ? <p className="text-xs text-muted-foreground">{past.length} past season{past.length === 1 ? "" : "s"} hidden.</p> : null}
           <details className="rounded-md border p-3">
             <summary className="cursor-pointer text-sm font-medium">Add a season or special date</summary>

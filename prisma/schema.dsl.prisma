@@ -2445,6 +2445,12 @@ model Task @prop {
   doNotDisturb   Boolean @default(false)
   occurrenceKey  String? // template + date, makes generation idempotent
   enquiryId      String? @db.Uuid // follow-up of a query (CRM)
+  notes          String? // what to do, from whoever assigned it
+  photoRequired  Boolean @default(false) // proof photo needed to send it for checking
+  submitNote     String? // the staff member's note when sending it
+  reviewNote     String? // why it was sent back
+  assignedByMembershipId String? @db.Uuid
+  assignedBy     Membership? @ref(organizationId, assignedByMembershipId, back=tasksAssigned)
 
   @@unique([propertyId, occurrenceKey])
   @@index([propertyId, state, dueAt])

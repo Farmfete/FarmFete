@@ -16,6 +16,9 @@ import { confirmHandover, handOver, submitSpend } from "@/server/caretaker/money
 import { reportReadiness, resolveRoomReport } from "@/server/caretaker/rooms";
 import { approveExpense, rejectExpense } from "@/server/books/accounts";
 import { staffLang } from "@/lib/i18n/server";
+import { after } from "next/server";
+import { flushNotifications } from "@/jobs/notifications";
+import { assignTask, reviewTask, submitTask } from "@/server/tasks/assign";
 import { saveSop } from "@/server/staff/sops";
 import { setTaskState } from "@/server/bookings/backoffice";
 import { myProfile } from "@/server/me/profile";
@@ -217,4 +220,26 @@ export async function saveSopAction(id: string | null, _p: FormState, form: Form
     }),
     "Saved.", () => { revalidatePath("/admin/sops"); revalidatePath("/staff/sop", "layout"); },
   );
+}
+
+// ── assigned tasks ───────────────────────────────────────────────────────────
+
+/** Alerts go out straight away (not at the next scheduled run). */
+const sendNow = () => after(async () => { try { await flushNotifications(); } catch (e) { console.error("[tasks] flush failed", e); } });
+const taskPaths = () => { revalidatePath("/staff/tasks"); revalidatePath("/staff/approvals"); revalidatePath("/manager/tasks"); };
+
+export async function assignTaskAction(_p: FormState, form: FormData): Promise<FormState> {
+  const v = fields(form, "assigneeMembershipId", "title", "notes", "unitId", "dueDate", "dueTime", "priority");
+  let who = "";
+  const r = await runForm(() => assignTask.action({ ...v, priority: (v.priority || "NORMAL") as "NORMAL", photoRequired: form.get("photoRequired") === "on" }), "", (d) => { who = d.assignee; taskPaths(); sendNow(); });
+  return r?.ok ? { ok: true, message: `Assigned to ${who}. They've been notified.` } : r;
+}
+
+export async function submitTaskAction(id: string, _p: FormState, form: FormData): Promise<FormState> {
+  const hi = (await staffLang()) === "hi";
+  return runForm(() => submitTask.action(id, { note: String(form.get("note") ?? "") }, files(form, "photos")), hi ? "भेज दिया। मैनेजर जाँचेंगे।" : "Sent for checking.", () => { taskPaths(); sendNow(); });
+}
+
+export async function reviewTaskAction(id: string, decision: "approve" | "reopen", _p: FormState, form: FormData): Promise<FormState> {
+  return runForm(() => reviewTask.action(id, { decision, note: String(form.get("note") ?? "") }), decision === "approve" ? "Approved." : "Sent back. They've been notified.", () => { taskPaths(); sendNow(); });
 }

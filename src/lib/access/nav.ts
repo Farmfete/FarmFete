@@ -49,6 +49,7 @@ export const ADMIN_NAV: NavItem[] = [
   tab("/admin", "Dashboard", "डैशबोर्ड", "layout-dashboard", "books.read"),
   tab("/admin/reports", "Reports", "रिपोर्ट", "scroll-text", "books.read"),
   tab("/staff/approvals", "Approvals", "मंज़ूरी", "badge-check", "expense.approve"),
+  tab("/manager/tasks", "Tasks", "काम", "check-square", "task.read"),
   tab("/admin/calendar", "Calendar", "कैलेंडर", "calendar-days", "inventory.read"),
   tab("/manager/bookings", "Back office", "बैक ऑफ़िस", "receipt", "booking.read"),
   tab("/admin/bookings", "Next 30 days", "अगले 30 दिन", "calendar", "booking.read"),

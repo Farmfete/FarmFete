@@ -14,7 +14,7 @@ export const myTasks = defineOp({ perm: "task.work" }, async ({ db, actor }) => 
         ...(actor.kind === "staff" ? [{ assigneeMembershipId: null, assigneeRole: actor.baseRole as never }] : []),
       ],
     },
-    select: { id: true, title: true, kind: true, state: true, priority: true, dueAt: true, unit: { select: { name: true } } },
+    select: { id: true, title: true, kind: true, state: true, priority: true, dueAt: true, notes: true, photoRequired: true, reviewNote: true, reopenCount: true, unit: { select: { name: true } } },
     orderBy: { dueAt: "asc" },
     take: 50,
   });

@@ -2,24 +2,57 @@ import Link from "next/link";
 import { pendingApprovals } from "@/server/manager/boards";
 import { reviewQueue } from "@/server/caretaker/money";
 import { roomsReadiness } from "@/server/caretaker/rooms";
+import { tasksToReview } from "@/server/tasks/assign";
 import { ChangeRequests } from "@/components/bookings/change-requests";
 import { EmptyState, PageHeader } from "@/components/shell/page-header";
 import { formatDateTime } from "@/lib/format/dates";
 import { formatINR } from "@/lib/format/money";
 import { BigForm } from "@/components/staff/client";
-import { approveSpendAction, confirmHandoverAction, rejectSpendAction, resolveRoomAction } from "@/app/actions/staff";
+import { approveSpendAction, confirmHandoverAction, rejectSpendAction, resolveRoomAction, reviewTaskAction } from "@/app/actions/staff";
 
 const PAID = { CASH_CUSTODY: "from cash box", STAFF_PERSONAL: "own money, to pay back", BANK: "business UPI / bank", ON_CREDIT: "on credit", SUPPLIER_ADVANCE: "supplier advance" } as const;
 const field = "h-12 w-full rounded-xl border-2 bg-card px-3 text-base";
 
-// access: pendingApprovals, reviewQueue (expense.approve), roomsReadiness (booking.checkin / maintenance.read)
+// access: pendingApprovals, reviewQueue (expense.approve), roomsReadiness (booking.checkin / maintenance.read), tasksToReview (task.manage)
 export default async function Approvals() {
   const q = await reviewQueue.page();
   const { receipts } = await pendingApprovals.page();
   const rooms = (await roomsReadiness.page()).filter((u) => u.open.length);
+  const tasks = await tasksToReview.page();
   return (
     <div className="space-y-6">
-      <PageHeader title="Approvals" subtitle="Staff spends, cash handed over, counts that didn't match and rooms not ready" />
+      <PageHeader title="Approvals" subtitle="Finished tasks, staff spends, cash handed over, counts that didn't match and rooms not ready" />
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">Tasks to check ({tasks.length})</h2>
+          <Link href="/staff/tasks/new" className="text-sm font-medium underline">+ Assign a task</Link>
+        </div>
+        {tasks.length === 0 ? <EmptyState>No finished tasks waiting.</EmptyState> : tasks.map((t) => (
+          <div key={t.id} className="space-y-3 rounded-xl border-2 bg-card p-3">
+            <div>
+              <p className="font-semibold">{t.title}</p>
+              <p className="text-sm text-muted-foreground">{t.assignee?.displayName ?? "Staff"}{t.unit ? ` · ${t.unit.name}` : ""} · sent {t.submittedAt ? formatDateTime(t.submittedAt) : ""}{t.submittedAt && t.submittedAt > t.dueAt ? " (late)" : ""}</p>
+              {t.notes ? <p className="mt-1 text-sm">Asked: {t.notes}</p> : null}
+              {t.submitNote ? <p className="mt-1 text-sm">Their note: {t.submitNote}</p> : null}
+            </div>
+            {t.taskEvidences.length ? (
+              <div className="flex flex-wrap gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- private photo through a guarded route */}
+                {t.taskEvidences.map((e) => <a key={e.mediaId} href={`/staff/tasks/photo/${e.mediaId}`} target="_blank" rel="noreferrer"><img src={`/staff/tasks/photo/${e.mediaId}`} alt={`Photo for ${t.title}`} className="size-24 rounded-lg object-cover" /></a>)}
+              </div>
+            ) : <p className="text-sm text-amber-800">No photo sent.</p>}
+            {t.mine ? <p className="text-sm text-muted-foreground">This is your own task; someone else checks it.</p> : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <BigForm action={reviewTaskAction.bind(null, t.id, "approve")} submit="Approve" />
+                <BigForm action={reviewTaskAction.bind(null, t.id, "reopen")} submit="Send back" tone="default">
+                  <input name="note" required minLength={3} placeholder="What still needs doing" className={field} />
+                </BigForm>
+              </div>
+            )}
+          </div>
+        ))}
+      </section>
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">Rooms not ready ({rooms.length})</h2>

@@ -460,3 +460,101 @@ export const previewQuote = defineOp(READ, async ({ db, actor }, raw: z.input<ty
   return { quote: priced.quote, ruleVersion: priced.ruleVersion };
 });
 
+
+// ── week-by-week planner (per villa) ──────────────────────────────────────
+
+/** Monday of the week containing `d` (YYYY-MM-DD). */
+export function mondayOf(d: string) {
+  const wd = weekday(d); // 0 = Sun
+  return addDays(d, wd === 0 ? -6 : 1 - wd);
+}
+const weekSource = (unitId: string, monday: string) => `week:${unitId}:${monday}`;
+/** Week changes win over holidays and seasons for the nights they cover (the Owner chose them for that week). */
+export const WEEK_PRIORITY = 9;
+
+/**
+ * The next weeks for one villa: what a night costs on weekdays and at the weekend (after
+ * seasons and the week's own change, before demand rules and GST), which seasons touch the
+ * week, and the week change set here, if any.
+ */
+export const weekPlanner = defineOp(READ, async ({ db }, unitId: string | null, fromRaw?: string, weeks: number = 26) => {
+  const propertyId = await currentPropertyId(db);
+  const p = await loadProperty(db, propertyId);
+  const today = todayLocal(p.timezone);
+  const units = await db.unit.findMany({ where: { propertyId, isActive: true }, select: { id: true, name: true }, orderBy: { sortOrder: "asc" } });
+  if (!units.length) return { units, unit: null, rows: [], from: mondayOf(today), weeks: 0 };
+  const unit = units.find((u) => u.id === unitId) ?? units[0];
+  let from = mondayOf(today);
+  if (fromRaw) { try { assertDate(fromRaw); from = mondayOf(fromRaw); } catch { /* keep this week */ } }
+  const n = Math.min(Math.max(weeks, 1), 52);
+  const end = addDays(from, n * 7);
+  const { config } = await loadPricingConfig(db, { propertyId, unitId: unit.id, kind: "STAY", channel: "DIRECT", checkIn: from, checkOut: end });
+  const own = await db.season.findMany({ where: { propertyId, unitId: unit.id, source: { startsWith: `week:${unit.id}:` } }, select: { id: true, source: true, adjustType: true, adjustValue: true, minNights: true, isActive: true } });
+  const ownBy = new Map(own.map((s) => [s.source.split(":")[2], s]));
+  const rows = [];
+  for (let w = 0; w < n; w++) {
+    const monday = addDays(from, w * 7);
+    const nights = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+    const priced = nights.map((d) => {
+      if (!config.rate) return { date: d, paise: null as number | null, season: null as string | null };
+      // the night's price from rates and seasons only (no lead-time, occupancy or length-of-stay rules)
+      const s = seasonFor(config, d);
+      const r = priceNight({ ...config, rules: [], occupancy: {} }, d, { nights: 1, leadDays: 365 });
+      return { date: d, paise: r.ratePaise, season: s?.name ?? null };
+    });
+    const isWeekend = (d: string) => [5, 6].includes(weekday(d)); // Fri and Sat nights
+    const span = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x !== null); return v.length ? { min: Math.min(...v), max: Math.max(...v) } : null; };
+    rows.push({
+      monday, sunday: addDays(monday, 6), past: addDays(monday, 6) < today,
+      weekdays: span(priced.filter((x) => !isWeekend(x.date)).map((x) => x.paise)),
+      weekend: span(priced.filter((x) => isWeekend(x.date)).map((x) => x.paise)),
+      seasons: [...new Set(priced.map((x) => x.season).filter((x): x is string => !!x && !x.startsWith("Week of")))],
+      change: ownBy.get(monday) ?? null,
+    });
+  }
+  return { units, unit, rows, from, weeks: n, base: config.rate ? { weekday: config.rate.basePaise, fri: config.rate.friPaise, sat: config.rate.satPaise, floor: config.rate.floorPaise, ceiling: config.rate.ceilingPaise } : null };
+});
+
+export const WeekChangeInput = z.object({
+  unitIds: z.array(z.string().uuid()).min(1, "Choose a villa"),
+  mondays: z.array(date).min(1, "Tick at least one week").max(52),
+  mode: z.enum(["set", "clear"]),
+  adjustType: z.enum(["PERCENT", "AMOUNT", "FIXED"]).default("PERCENT"),
+  value: z.string().trim().default(""),
+  minNights: z.preprocess(blank, z.coerce.number().int().min(1).max(14).optional()),
+});
+
+/** Sets (or removes) a price change for whole weeks, for one or more villas. One season row per villa per week. */
+export const applyWeekChange = defineOp(OWNER, async ({ db, actor }, raw: z.input<typeof WeekChangeInput>) => {
+  const a = staffMember(actor);
+  const v = WeekChangeInput.parse(raw);
+  const propertyId = await currentPropertyId(db);
+  const units = await db.unit.findMany({ where: { propertyId, id: { in: v.unitIds } }, select: { id: true, name: true } });
+  if (units.length !== new Set(v.unitIds).size) throw new InvalidRequest("Choose a villa from the list");
+  const mondays = [...new Set(v.mondays.map(mondayOf))].sort();
+  let adjustValue = 0;
+  if (v.mode === "set") {
+    if (!v.value) throw new InvalidRequest("Enter the change, e.g. 20 for +20% or -1000 for ₹1,000 less a night");
+    try { adjustValue = seasonValue(v.adjustType, v.value); } catch (e) { throw e instanceof InvalidRequest ? e : new InvalidRequest("Enter a percentage (20, -10) or rupees (2500, -1000)"); }
+  }
+  let changed = 0;
+  for (const u of units) {
+    for (const monday of mondays) {
+      const source = weekSource(u.id, monday);
+      const before = await db.season.findFirst({ where: { propertyId, source } });
+      if (v.mode === "clear") {
+        if (before) { await db.season.delete({ where: { id: before.id } }); changed++; }
+        continue;
+      }
+      const data = {
+        name: `Week of ${monday}`, kind: "SPECIAL" as const, startDate: new Date(`${monday}T00:00:00Z`), endDate: new Date(`${addDays(monday, 7)}T00:00:00Z`),
+        unitId: u.id, adjustType: v.adjustType, adjustValue, priority: WEEK_PRIORITY, minNights: v.minNights ?? null, isActive: true, source, note: "Set in the week planner",
+      };
+      if (before) await db.season.update({ where: { id: before.id }, data, select: { id: true } });
+      else await db.season.create({ data: { organizationId: a.organizationId, propertyId, ...data }, select: { id: true } });
+      changed++;
+    }
+  }
+  await audit(db, actor, { action: v.mode === "set" ? "pricing.weeks.set" : "pricing.weeks.clear", entityType: "Season", entityId: units[0].id, propertyId, after: { villas: units.map((u) => u.name), weeks: mondays, adjustType: v.adjustType, adjustValue, minNights: v.minNights ?? null } });
+  return { changed, weeks: mondays.length, villas: units.length };
+});

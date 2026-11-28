@@ -252,11 +252,16 @@ export async function planEvent(db: Db, e: OutboxRow): Promise<Planned[]> {
     }
 
     case "staff.alert": {
-      const a = data as { kind: string; title: string; detail: string; roles: Role[]; hasMoney?: boolean };
+      const a = data as { kind: string; title: string; detail: string; roles: Role[]; hasMoney?: boolean; membershipIds?: string[]; path?: string };
       const roles = a.roles.filter((r) => !(a.hasMoney && r === "KITCHEN"));
-      const people = (await staffRecipients(db, e.organizationId, prop!, roles)).filter((p) => roles.includes(p.role) || p.role === "OWNER_ADMIN");
+      const everyone = await staffRecipients(db, e.organizationId, prop!, a.membershipIds?.length ? ["MANAGER", "HOUSEKEEPING", "KITCHEN", "CUSTOM"] as Role[] : roles);
+      // a named person (task assignment) gets it alone; otherwise the roles, plus the Owner
+      const people = a.membershipIds?.length
+        ? everyone.filter((p) => a.membershipIds!.includes(p.membershipId) && !(a.hasMoney && p.role === "KITCHEN"))
+        : everyone.filter((p) => roles.includes(p.role) || p.role === "OWNER_ADMIN");
       const code = e.bookingId ? (await db.booking.findUnique({ where: { id: e.bookingId }, select: { code: true } }))?.code ?? "" : "";
-      return staffChannels("staff.alert", people.sort((x, y) => roleOrder.indexOf(x.role) - roleOrder.indexOf(y.role)), (p) => ({ alert_title: a.title, booking_code: code, detail: a.detail, link: staffLink(p) }));
+      const link = (p: StaffRecipient) => (a.path && p.role !== "OWNER_ADMIN" ? `${siteUrl()}/staff${a.path}` : staffLink(p));
+      return staffChannels("staff.alert", people.sort((x, y) => roleOrder.indexOf(x.role) - roleOrder.indexOf(y.role)), (p) => ({ alert_title: a.title, booking_code: code, detail: a.detail, link: link(p) }));
     }
     case "staff.escalation": {
       const row = await db.notification.findUniqueOrThrow({ where: { id: String(data.notificationId) }, select: { id: true, subject: true, preview: true, createdAt: true, bookingId: true, membershipId: true } });

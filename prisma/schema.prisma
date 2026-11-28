@@ -1256,6 +1256,7 @@ model Membership {
   refunds                      Refund[]             @relation("Refund_approvedBy")
   taskAssignees                Task[]               @relation("Task_assignee")
   taskVerifiers                Task[]               @relation("Task_verifier")
+  tasksAssigned                Task[]               @relation("Task_assignedBy")
   workOrders                   WorkOrder[]          @relation("WorkOrder_owner")
   ledgerAccounts               LedgerAccount[]      @relation("LedgerAccount_custodian")
   expenses                     Expense[]            @relation("Expense_spentBy")
@@ -3465,43 +3466,49 @@ model ChecklistVersion {
 }
 
 model Task {
-  id                   String            @id @default(uuid()) @db.Uuid
-  organizationId       String            @db.Uuid
-  propertyId           String            @db.Uuid
-  property             Property          @relation("Task_property", fields: [organizationId, propertyId], references: [organizationId, id], onDelete: Restrict)
-  templateId           String?           @db.Uuid
-  template             TaskTemplate?     @relation("Task_template", fields: [propertyId, templateId], references: [propertyId, id], onDelete: Restrict)
-  checklistVersionId   String?           @db.Uuid
-  checklistVersion     ChecklistVersion? @relation("Task_checklistVersion", fields: [propertyId, checklistVersionId], references: [propertyId, id], onDelete: Restrict)
-  kind                 TaskKind
-  title                String
-  state                TaskState         @default(SCHEDULED)
-  priority             Priority          @default(NORMAL)
-  unitId               String?           @db.Uuid
-  unit                 Unit?             @relation("Task_unit", fields: [propertyId, unitId], references: [propertyId, id], onDelete: Restrict)
-  bookingId            String?           @db.Uuid
-  booking              Booking?          @relation("Task_booking", fields: [propertyId, bookingId], references: [propertyId, id], onDelete: Restrict)
-  assetId              String?           @db.Uuid
-  asset                Asset?            @relation("Task_asset", fields: [propertyId, assetId], references: [propertyId, id], onDelete: Restrict)
-  workOrderId          String?           @db.Uuid
-  workOrder            WorkOrder?        @relation("Task_workOrder", fields: [propertyId, workOrderId], references: [propertyId, id], onDelete: Restrict)
-  assigneeRole         BaseRole? // booking tasks go to a role; whoever is on duty picks them up
-  assigneeMembershipId String?           @db.Uuid
-  assignee             Membership?       @relation("Task_assignee", fields: [organizationId, assigneeMembershipId], references: [organizationId, id], onDelete: Restrict)
-  verifierMembershipId String?           @db.Uuid
-  verifier             Membership?       @relation("Task_verifier", fields: [organizationId, verifierMembershipId], references: [organizationId, id], onDelete: Restrict)
-  originalDueAt        DateTime
-  dueAt                DateTime
-  startedAt            DateTime?
-  submittedAt          DateTime?
-  approvedAt           DateTime?
-  qaResult             String? // "pass" | "fail"
-  checklistResult      Json?
-  reopenCount          Int               @default(0)
-  guestPresent         Boolean?
-  doNotDisturb         Boolean           @default(false)
-  occurrenceKey        String? // template + date, makes generation idempotent
-  enquiryId            String?           @db.Uuid // follow-up of a query (CRM)
+  id                     String            @id @default(uuid()) @db.Uuid
+  organizationId         String            @db.Uuid
+  propertyId             String            @db.Uuid
+  property               Property          @relation("Task_property", fields: [organizationId, propertyId], references: [organizationId, id], onDelete: Restrict)
+  templateId             String?           @db.Uuid
+  template               TaskTemplate?     @relation("Task_template", fields: [propertyId, templateId], references: [propertyId, id], onDelete: Restrict)
+  checklistVersionId     String?           @db.Uuid
+  checklistVersion       ChecklistVersion? @relation("Task_checklistVersion", fields: [propertyId, checklistVersionId], references: [propertyId, id], onDelete: Restrict)
+  kind                   TaskKind
+  title                  String
+  state                  TaskState         @default(SCHEDULED)
+  priority               Priority          @default(NORMAL)
+  unitId                 String?           @db.Uuid
+  unit                   Unit?             @relation("Task_unit", fields: [propertyId, unitId], references: [propertyId, id], onDelete: Restrict)
+  bookingId              String?           @db.Uuid
+  booking                Booking?          @relation("Task_booking", fields: [propertyId, bookingId], references: [propertyId, id], onDelete: Restrict)
+  assetId                String?           @db.Uuid
+  asset                  Asset?            @relation("Task_asset", fields: [propertyId, assetId], references: [propertyId, id], onDelete: Restrict)
+  workOrderId            String?           @db.Uuid
+  workOrder              WorkOrder?        @relation("Task_workOrder", fields: [propertyId, workOrderId], references: [propertyId, id], onDelete: Restrict)
+  assigneeRole           BaseRole? // booking tasks go to a role; whoever is on duty picks them up
+  assigneeMembershipId   String?           @db.Uuid
+  assignee               Membership?       @relation("Task_assignee", fields: [organizationId, assigneeMembershipId], references: [organizationId, id], onDelete: Restrict)
+  verifierMembershipId   String?           @db.Uuid
+  verifier               Membership?       @relation("Task_verifier", fields: [organizationId, verifierMembershipId], references: [organizationId, id], onDelete: Restrict)
+  originalDueAt          DateTime
+  dueAt                  DateTime
+  startedAt              DateTime?
+  submittedAt            DateTime?
+  approvedAt             DateTime?
+  qaResult               String? // "pass" | "fail"
+  checklistResult        Json?
+  reopenCount            Int               @default(0)
+  guestPresent           Boolean?
+  doNotDisturb           Boolean           @default(false)
+  occurrenceKey          String? // template + date, makes generation idempotent
+  enquiryId              String?           @db.Uuid // follow-up of a query (CRM)
+  notes                  String? // what to do, from whoever assigned it
+  photoRequired          Boolean           @default(false) // proof photo needed to send it for checking
+  submitNote             String? // the staff member's note when sending it
+  reviewNote             String? // why it was sent back
+  assignedByMembershipId String?           @db.Uuid
+  assignedBy             Membership?       @relation("Task_assignedBy", fields: [organizationId, assignedByMembershipId], references: [organizationId, id], onDelete: Restrict)
 
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
