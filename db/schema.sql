@@ -64,12 +64,13 @@ create table if not exists transfers (id bigint generated always as identity pri
   from_account text not null check (from_account in ('cash','bank','razorpay','owner')), to_account text not null check (to_account in ('cash','bank','owner')),
   amount_paise bigint not null check (amount_paise > 0), note text, created_by text, created_at timestamptz not null default now(), check (from_account <> to_account));
 create table if not exists media (id text primary key, alt text not null default '', mime text not null, full_data bytea not null, small_data bytea not null, created_at timestamptz not null default now());
+create table if not exists video_parts (id text not null, n int not null check (n >= 0), data bytea not null, created_at timestamptz not null default now(), primary key (id, n));
 create table if not exists audit (id bigint generated always as identity primary key, at timestamptz not null default now(), who text not null, what text not null);
 
 -- Supabase also exposes tables over its public API. With row security on and no
 -- policies, that door is shut; only this website's own server connection can read them.
 do $$ declare t text; begin
-  foreach t in array array['settings','users','sessions','attempts','price_rules','bookings','blocks','nights','payments','charges','meal_orders','expenses','transfers','media','audit']
+  foreach t in array array['settings','users','sessions','attempts','price_rules','bookings','blocks','nights','payments','charges','meal_orders','expenses','transfers','media','video_parts','audit']
   loop execute format('alter table %I enable row level security', t); end loop; end $$;
 
 insert into price_rules (name, date_from, date_to, home, kind, value)

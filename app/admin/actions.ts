@@ -73,6 +73,8 @@ export async function saveContent(f: FormData) { await act("/admin/website", "We
 export async function photo(slot: keyof Photos, id: string, move: "remove" | "first") { await act("/admin/website", move === "first" ? "That photo now comes first." : "Photo removed.", "owner", async (u) => { const p = await getPhotos(), v = p[slot]; if (Array.isArray(v)) { const rest = v.filter((x) => x !== id); await save("photos", { [slot]: move === "first" ? [id, ...rest] : rest }); } else await save("photos", { [slot]: "" });
   if (move === "remove") { const all = Object.values(await getPhotos()).flat(); if (!all.includes(id)) await pool().query("delete from media where id=$1", [id]); } await audit(u, "Changed website photos"); }); }
 
+export async function removeVideo() { await act("/admin/website", "Video removed. The main photo shows instead.", "owner", async (u) => { await tx(async (db) => { await save("video", { id: "", parts: 0 }, db); await db.query("delete from video_parts"); }); await audit(u, "Removed the home page video"); }); }
+
 export async function saveSettings(f: FormData) { await act("/admin/settings", "Settings saved. New bookings use them from now on.", "owner", async (u) => {
   const c = structuredClone(await getConfig()), num = (k: string, min: number, max: number) => { const n = Number(S(f, k).replace(/[₹,\s]/g, "")); if (S(f, k) === "" || !(n >= min && n <= max)) throw new UserError(`Check the figure for “${k}”. It should be between ${min} and ${max}.`); return n; };
   for (const h of ["papa", "nest"] as const) for (const l of LEVELS) c.rates[h][l] = [num(`${h}-${l}-0`, 1, 1e7), num(`${h}-${l}-1`, 1, 1e7)];

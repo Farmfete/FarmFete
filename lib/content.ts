@@ -33,6 +33,9 @@ export type Content = Record<keyof typeof CONTENT_FIELDS, string>;
 export const DEFAULT_CONTENT = Object.fromEntries(Object.entries(CONTENT_FIELDS).map(([k, v]) => [k, v[1]])) as Content;
 export type Photos = { hero: string; papa: string[]; nest: string[]; farm: string[]; food: string; events: string; visit: string; gallery: string[] };
 export const DEFAULT_PHOTOS: Photos = { hero: "", papa: [], nest: [], farm: [], food: "", events: "", visit: "", gallery: [] };
+/** The home page video is kept in pieces of up to 3 MB, 15 MB in all. */
+export const VIDEO_PART = 3 * 1024 * 1024, VIDEO_PARTS = 5;
+export type Video = { id: string; parts: number };
 export const PHOTO_SLOTS: Record<keyof Photos, string> = { hero: "Home page, main photo", papa: "Papa’s Villa", nest: "The Nest", farm: "Entire Farm", food: "Food", events: "Events", visit: "Getting here", gallery: "Gallery" };
 
 /** Rules: one per line. Questions: the question on one line, the answer below it, then an empty line. */
