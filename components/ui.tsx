@@ -1,0 +1,8 @@
+import { HOME_NAME, STATUS, type Home } from "@/lib/config"; import { niceDate } from "@/lib/dates"; import { rs } from "@/lib/money"; import { due } from "@/lib/books";
+export type SP = Promise<Record<string, string | undefined>>;
+export const Flash = ({ q }: { q: Record<string, string | undefined> }) => <>{q.ok && <p className="note" role="status">{q.ok}</p>}{q.err && <p className="err" role="alert">{q.err}</p>}{q.denied && <p className="err">Only the owner can open that page.</p>}</>;
+export const HomeTag = ({ h }: { h: Home }) => <span className={h} style={{ whiteSpace: "nowrap" }}><i className="dot" />{HOME_NAME[h]}</span>;
+export const Tag = ({ s }: { s: string }) => <span className={`tag ${s}`}>{STATUS[s]}</span>;
+export const short = (d: string) => niceDate(d, { day: "numeric", month: "short", weekday: "short" });
+export function BookingTable({ list, empty }: { list: any[]; empty: string }) { return list.length ? <div className="scroll"><table><thead><tr><th>Guest</th><th>Villa</th><th>Dates</th><th>Status</th><th className="num">Total</th><th className="num">Due</th></tr></thead><tbody>{list.map((b) => { const d = due(b); return <tr key={b.id}><td><a href={`/admin/bookings/${b.id}`}>{b.name}</a><br /><span className="hint">{b.code}, {b.phone}</span></td><td><HomeTag h={b.home} /></td><td>{short(b.check_in)}<br />to {short(b.check_out)}</td><td><Tag s={b.status} /></td><td className="num">{rs(d.bill)}</td><td className="num">{d.refundDue ? <>refund<br />{rs(d.refundDue)}</> : rs(d.balance)}</td></tr>; })}</tbody></table></div> : <p className="hint" style={{ margin: 0 }}>{empty}</p>; }
+export const Entry = ({ a, b }: { a: React.ReactNode; b: React.ReactNode }) => <div className="row"><span>{a}</span><span className="num">{b}</span></div>;

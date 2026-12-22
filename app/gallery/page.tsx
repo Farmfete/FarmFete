@@ -1,0 +1,4 @@
+import type { Metadata } from "next"; import { Site } from "@/components/site"; import { Icon, Pic } from "@/components/brand"; import { getContent, getPhotos } from "@/lib/settings";
+export const dynamic = "force-dynamic"; export const metadata: Metadata = { title: "Gallery" };
+export default async function Page() { const [c, ph] = await Promise.all([getContent(), getPhotos()]), all = [...new Set([...ph.gallery, ...ph.papa, ...ph.nest, ...ph.farm])];
+  return <Site><div className="page"><h1>Around the farm</h1>{all.length ? <div className="grid-pics">{all.map((id) => <Pic key={id} id={id} alt="FarmFete" small />)}</div> : <div style={{ color: "var(--forest)" }}><Icon name="photos" /><p style={{ color: "var(--ink)" }}>Our newest photos are on <a href={c.instagram}>Instagram</a>.</p></div>}</div></Site>; }

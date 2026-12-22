@@ -1,0 +1,2 @@
+import { requireUser } from "@/lib/auth"; import { Logo } from "@/components/brand"; import { Nav } from "@/components/admin"; import { logout } from "../actions";
+export default async function L({ children }: { children: React.ReactNode }) { const u = await requireUser(); return <div className="adm"><aside className="on-dark noprint"><a href="/" className="logo" aria-label="Open the website"><Logo /></a><Nav owner={u.role === "owner"} /><form action={logout}>{u.name}<br /><button className="linkish">Sign out</button></form></aside><main>{children}</main></div>; }

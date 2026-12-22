@@ -1,0 +1,1 @@
+"use client"; export default function Err({ reset }: { reset: () => void }) { return <div className="page"><h1>Something went wrong</h1><p>Try again. If you were in the middle of paying, call us on 83190 05411 and we’ll check it.</p><button className="btn" onClick={reset}>Try again</button></div>; }

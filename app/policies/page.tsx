@@ -1,0 +1,10 @@
+import type { Metadata } from "next"; import { Site } from "@/components/site"; import { getConfig, getContent } from "@/lib/settings"; import { rs } from "@/lib/money";
+export const dynamic = "force-dynamic"; export const metadata: Metadata = { title: "Booking and cancellation policy" };
+export default async function Page() { const [c, cfg] = await Promise.all([getContent(), getConfig()]);
+  return <Site><div className="page"><h1>Booking and cancellation policy</h1>
+    <h3>Booking and payment</h3><p>Paying {cfg.advance}% of the total confirms your dates. The balance is due at check-in. Meals other than breakfast are settled at check-out. Prices include GST. Once a date is booked, its price doesn’t change.</p>
+    <p>{rs(cfg.extraGuest * 100)} a night is charged for each guest aged 5 and over beyond the number included. Surcharges and discounts on a date apply to this too. Children under 5 stay free.</p>
+    <h3>If you cancel</h3><div className="scroll"><table style={{ maxWidth: 640, margin: "14px 0 18px" }}><thead><tr><th>Before check-in (12:30 pm)</th><th>We keep, out of what you’ve paid</th></tr></thead><tbody>{[["14 days or more", "10%"], ["7 to 14 days", "35%"], ["48 hours to 7 days", "50%"], ["Less than 48 hours", "100%, no refund"]].map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table></div>
+    <p>To cancel, call or WhatsApp us on {c.phone}. Refunds go back to the way you paid.</p>
+    <h3>House rules</h3><p>Check-in is from 12:30 pm and check-out is by 10:30 am. Pets are welcome. Smoking is outdoors only. The kitchen is vegetarian and outside food isn’t allowed during stays. A fee may be charged for damage or unusual cleaning.</p>
+    <h3 id="privacy">Privacy</h3><p>We use your name, phone number, email and stay details to run your booking, contact you about it and keep the accounts the law requires. Razorpay handles online payments; we never see or store your card details. We don’t sell your information. To see, correct or delete it, write to {c.email || c.phone}.</p></div></Site>; }
