@@ -10,10 +10,12 @@ export default async function Page() {
   return <Site>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
     <div className="hero on-dark"><div className="words"><h1>{c.heroTitle}</h1><p>{c.heroText}</p></div>
-      <svg className="land" viewBox="895 86 519 330" aria-hidden><clipPath id="land"><path d={`${MARK}V420H895Z`} /></clipPath>
-        <g clipPath="url(#land)"><rect x="895" y="80" width="519" height="340" fill="#102260" />
-          {ph.hero ? <image href={`/media/${ph.hero}`} x="895" y="86" width="519" height="330" preserveAspectRatio="xMidYMid slice" /> : [["#1B3075", 46], ["#29407F", 92], ["#3A5189", 138]].map(([f, y]) => <path key={f} d={`${MARK}V500H895Z`} transform={`translate(0 ${y})`} fill={f as string} />)}</g>
-        <path className="stroke" d={MARK} pathLength={1} fill="none" stroke="#EBE2D9" strokeWidth="5" /></svg>
+      <div className={`scene${ph.hero ? " photo" : ""}`}>
+        {ph.hero && <img src={`/media/${ph.hero}`} srcSet={`/media/${ph.hero}?s=1 800w, /media/${ph.hero} 2000w`} sizes="(max-width:820px) 200vw, 130vw" alt="FarmFete, beside Kurud Lake" fetchPriority="high" />}
+        <svg viewBox="895 86 519 196" aria-hidden>
+          {!ph.hero && [["#102260", 0], ["#1B3075", 46], ["#29407F", 92], ["#3A5189", 138]].map(([f, y]) => <path key={f} d={`${MARK}V900H895Z`} transform={`translate(0 ${y})`} fill={f as string} />)}
+          {ph.hero && <path d={`${MARK}V80H895Z`} fill="#2D4A2B" />}
+          <path className="stroke" d={MARK} pathLength={1} fill="none" stroke="#EBE2D9" strokeWidth="5" /></svg></div>
       <div className="search"><form action="/book"><label>Check-in<input type="date" name="in" min={t} max={addDays(t, 365)} defaultValue={addDays(t, 14)} /></label><label>Check-out<input type="date" name="out" min={addDays(t, 1)} defaultValue={addDays(t, 15)} /></label>
         <label>Guests<select name="guests" defaultValue="2">{Array.from({ length: cfg.max.farm }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label><button className="btn">Check dates</button></form></div></div>
     <section className="pad about"><h2>{c.aboutTitle}</h2><div><p>{c.aboutText}</p><span style={{ display: "flex", gap: 12, flexWrap: "wrap" }}><Link className="btn line" href="/visit#map">See the farm map</Link>{c.videoUrl && <a className="btn line" href={c.videoUrl}>Watch the film</a>}</span></div></section>
