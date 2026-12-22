@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Site } from "@/components/site"; import { Icon, Pic } from "@/components/brand"; import { MARK } from "@/lib/brand";
-import { faqItems, wa } from "@/lib/content"; import { getConfig, getContent, getPhotos } from "@/lib/settings"; import { HOMES, HOME_NAME, type Home } from "@/lib/config"; import { addDays, today } from "@/lib/dates"; import { rs } from "@/lib/money";
+import { faqItems, linkParts, wa } from "@/lib/content"; import { getConfig, getContent, getPhotos } from "@/lib/settings"; import { HOMES, HOME_NAME, type Home } from "@/lib/config"; import { addDays, today } from "@/lib/dates"; import { rs } from "@/lib/money";
 export const dynamic = "force-dynamic";
 export default async function Page() {
   const [c, ph, cfg] = await Promise.all([getContent(), getPhotos(), getConfig()]), t = today();
@@ -21,10 +21,10 @@ export default async function Page() {
     <section className="pad about"><h2>{c.aboutTitle}</h2><div><p>{c.aboutText}</p><span style={{ display: "flex", gap: 12, flexWrap: "wrap" }}><Link className="btn line" href="/visit#map">See the farm map</Link>{c.videoUrl && <a className="btn line" href={c.videoUrl}>Watch the film</a>}</span></div></section>
     <div className="stays on-dark" id="stays">{HOMES.map((h) => <Link key={h} href={`/stay/${h}`} className={`stay ${h}`}><span className="pic"><Pic id={ph[h][0]} alt={HOME_NAME[h]} /></span>
       <div className="txt"><h3>{HOME_NAME[h]}</h3><p>{text[h]}</p><div className="facts">{rooms[h]}, up to {cfg.max[h]} guests<br />From {rs(from(h) * 100)} a night, breakfast and GST included</div><span className="btn light">See {HOME_NAME[h]}</span></div></Link>)}</div>
-    <section className="two"><div className="pad"><h2>{c.foodTitle}</h2><p>{c.foodText}</p></div><div className="pic" style={{ ["--c" as string]: "var(--sage)" }}><Pic id={ph.food} alt="A meal at FarmFete" /></div></section>
+    <section className="two"><div className="pad"><h2>{c.foodTitle}</h2><p>{c.foodText}</p><Link className="btn" href="/menu">See the menu</Link></div><div className="pic" style={{ ["--c" as string]: "var(--sage)" }}><Pic id={ph.food} alt="A meal at FarmFete" /></div></section>
     <section className="two" style={{ background: "var(--linen)" }}><div className="pic" style={{ ["--c" as string]: "var(--cocoa)" }}><Pic id={ph.events} alt="A celebration at FarmFete" /></div><div className="pad"><h2>{c.eventsTitle}</h2><p>{c.eventsText}</p><Link className="btn" href="/events">See event hosting</Link></div></section>
     <section className={c.petsTitle || c.petsText ? "two" : ""}>{(c.petsTitle || c.petsText) && <div className="pad" style={{ color: "var(--forest)" }}><Icon name="paws" /><h2>{c.petsTitle}</h2><p style={{ color: "var(--ink)" }}>{c.petsText}</p></div>}
       <div className="pad" style={{ color: "var(--forest)" }}><Icon name="guest" /><h2>{c.visitTitle}</h2><p style={{ color: "var(--ink)" }}>{c.visitText}</p><a className="btn line" href={c.mapsUrl}>Open in Google Maps</a></div></section>
-    <section className="pad faq"><h2>Before you book</h2><div>{faqItems(c.faq).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}<p style={{ marginTop: 24 }}>Something else? <a href={wa(c.phone, "Hello FarmFete, I have a question.")}>Ask us on WhatsApp</a>.</p></div></section>
+    <section className="pad faq"><h2>Before you book</h2><div>{faqItems(c.faq).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{linkParts(a).map((x, i) => x.href ? <a key={i} href={x.href}>{x.text}</a> : x.text)}</p></details>)}<p style={{ marginTop: 24 }}>Something else? <a href={wa(c.phone, "Hello FarmFete, I have a question.")}>Ask us on WhatsApp</a>.</p></div></section>
   </Site>;
 }

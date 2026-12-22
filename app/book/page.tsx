@@ -5,6 +5,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const q = await searchParams, t = today(), n = Math.max(1, Math.min(15, parseInt(q.guests) || 2)), [cfg, c, rules] = await Promise.all([getConfig(), getContent(), getRules()]);
   const okIn = isDate(q.in) && q.in >= t && q.in <= addMonths(t, 12), ci = okIn ? q.in : "", co = okIn && isDate(q.out) && q.out > q.in ? q.out : "";
   const home: Home = HOMES.includes(q.home as Home) ? (q.home as Home) : n <= cfg.max.nest && !q.in ? "papa" : n <= cfg.max.nest ? "nest" : n <= cfg.max.papa ? "papa" : "farm", month = (ci || t).slice(0, 7);
-  const { rates, base, max, extraGuest, farmDiscount, gst, advance } = cfg;
-  return <Site float={false}><div className="page"><h1>Choose your dates</h1><Booker cfg={{ rates, base, max, extraGuest, farmDiscount, gst, advance } as any} rules={rules} phone={c.phone} payments={paymentsOn()} test={testMode()} today={t} start={{ home, ci, co, guests: n, month }} initial={await calendar(month + "-01", addMonths(month + "-01", 2))} /></div></Site>;
+  const { rates, base, max, extraGuest, farmDiscount, gst, advance, mealLunch, mealTea, mealDinner } = cfg;
+  return <Site float={false}><div className="page"><h1>Choose your dates</h1><Booker cfg={{ rates, base, max, extraGuest, farmDiscount, gst, advance, mealLunch, mealTea, mealDinner } as any} rules={rules} phone={c.phone} payments={paymentsOn()} test={testMode()} today={t} start={{ home, ci, co, guests: n, month }} initial={await calendar(month + "-01", addMonths(month + "-01", 2))} /></div></Site>;
 }

@@ -53,6 +53,11 @@ create table if not exists payments (
 create index if not exists payments_booking on payments (booking_id);
 create table if not exists charges (id bigint generated always as identity primary key, booking_id bigint not null references bookings,
   description text not null, amount_paise bigint not null check (amount_paise > 0), created_by text, created_at timestamptz not null default now());
+create table if not exists meal_orders (
+  id bigint generated always as identity primary key, booking_id bigint not null references bookings on delete cascade,
+  day date not null, meal text not null check (meal in ('lunch','tea','dinner')), people int not null check (people > 0),
+  price_paise bigint check (price_paise > 0), charge_id bigint references charges on delete set null, created_at timestamptz not null default now(), unique (booking_id, day, meal));
+alter table bookings add column if not exists meal_notes text;
 create table if not exists expenses (id bigint generated always as identity primary key, spent_on date not null, category text not null, description text not null,
   paid_to text, amount_paise bigint not null check (amount_paise > 0), account text not null check (account in ('cash','bank')), created_by text, created_at timestamptz not null default now());
 create table if not exists transfers (id bigint generated always as identity primary key, moved_on date not null,
@@ -64,7 +69,7 @@ create table if not exists audit (id bigint generated always as identity primary
 -- Supabase also exposes tables over its public API. With row security on and no
 -- policies, that door is shut; only this website's own server connection can read them.
 do $$ declare t text; begin
-  foreach t in array array['settings','users','sessions','attempts','price_rules','bookings','blocks','nights','payments','charges','expenses','transfers','media','audit']
+  foreach t in array array['settings','users','sessions','attempts','price_rules','bookings','blocks','nights','payments','charges','meal_orders','expenses','transfers','media','audit']
   loop execute format('alter table %I enable row level security', t); end loop; end $$;
 
 insert into price_rules (name, date_from, date_to, home, kind, value)

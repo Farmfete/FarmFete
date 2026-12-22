@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getContent } from "@/lib/settings"; import { showPhone, wa } from "@/lib/content"; import { Logo, Word } from "./brand"; import { WaButton } from "./wa";
-const NAV = [["/#stays", "Stays"], ["/events", "Events"], ["/gallery", "Gallery"], ["/visit", "Getting here"]];
+const NAV = [["/#stays", "Stays"], ["/menu", "Food"], ["/events", "Events"], ["/gallery", "Gallery"], ["/visit", "Getting here"]];
 export async function Site({ children, float = true }: { children: React.ReactNode; float?: boolean }) {
   const c = await getContent(), links = NAV.map(([h, t]) => <Link key={h} href={h}>{t}</Link>);
   return <>

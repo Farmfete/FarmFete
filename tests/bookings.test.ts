@@ -63,3 +63,15 @@ test("changing dates keeps a booking whole even when the new dates are taken", a
   await assert.rejects(B.changeStay(b.id, stay("papa", 24, 2), null), B.UserError); assert.equal((await rows("select 1 from nights where booking_id=$1", [b.id])).length, 2);
   await B.changeStay(b.id, stay("papa", 21, 2), null); assert.equal((await rows("select 1 from nights where booking_id=$1", [b.id])).length, 2);
 });
+test("meals: guests choose until 24 hours before, staff bill them, and billed ones stay put", async () => {
+  const { getConfig, save } = await import("../lib/settings.ts"), { tx } = await import("../lib/db.ts"); await save("config", { mealLunch: 500, mealTea: 200, mealDinner: 600 }); const cfg = await getConfig();
+  const d = (n: number) => addDays(T, n), v = { people: 4, picks: [`${d(300)}:lunch`, `${d(300)}:dinner`], notes: "No garlic", shown: 440000 };
+  const b = await B.createBooking(stay("papa", 300, 2), who(), { source: "website", hold: true, meals: v }), list = () => rows("select * from meal_orders where booking_id=$1 order by day, meal", [b.id]);
+  assert.equal((await list()).length, 2); assert.equal(b.total_paise, b.quote.totalPaise);
+  const set = (x: any) => tx((db) => B.saveMeals(db, b, cfg, x));
+  await assert.rejects(set({ ...v, shown: 1 }), /charges have just changed/); await assert.rejects(set({ ...v, picks: [`${d(302)}:lunch`], shown: 200000 }), /days of your stay/); await assert.rejects(set({ ...v, people: 99, shown: 99 * 110000 }), /how many/);
+  const c = await one("insert into charges(booking_id,description,amount_paise) values($1,'Dinner',240000) returning id", [b.id]); await pool().query("update meal_orders set charge_id=$2 where booking_id=$1 and meal='dinner'", [b.id, c!.id]);
+  await set({ people: 2, picks: [`${d(301)}:tea`], notes: "", shown: 40000 }); assert.deepEqual((await list()).map((m) => [m.meal, m.people]), [["dinner", 4], ["tea", 2]]);
+  await pool().query("update bookings set status='confirmed', hold_expires_at=null where id=$1", [b.id]); await B.changeStay(b.id, stay("papa", 300, 1), null); assert.deepEqual((await list()).map((m) => m.meal), ["dinner"]);
+  const soon = await B.createBooking(stay("nest", 0, 1), who(), { source: "phone" }); await assert.rejects(tx((db) => B.saveMeals(db, soon, cfg, { people: 2, picks: [`${T}:dinner`], notes: "", shown: 120000 })), /24 hours/);
+});

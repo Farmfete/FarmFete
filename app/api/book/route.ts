@@ -6,7 +6,7 @@ export async function POST(req: Request) {
     if (!paymentsOn()) throw new UserError("Online payment isn’t open yet. Please send your dates on WhatsApp.");
     const j = await req.json(), h = await headers(), visitor = createHash("sha256").update((h.get("x-forwarded-for") ?? "").split(",")[0] + "|" + (process.env.RAZORPAY_KEY_SECRET ?? "")).digest("hex").slice(0, 24);
     if (!j.email) throw new UserError("Enter your email so we can send the confirmation.");
-    b = await createBooking({ home: j.home, checkIn: j.checkIn, checkOut: j.checkOut, adults: j.adults, children: j.children, infants: j.infants }, j, { source: "website", hold: true, visitor, expectPaise: Number(j.totalPaise) });
+    b = await createBooking({ home: j.home, checkIn: j.checkIn, checkOut: j.checkOut, adults: j.adults, children: j.children, infants: j.infants }, j, { source: "website", hold: true, visitor, expectPaise: Number(j.totalPaise), meals: j.meals });
     const o = await createOrder(b.advance_paise, b.code);
     await pool().query("update bookings set order_id=$2 where id=$1", [b.id, o.id]);
     return Response.json({ key: process.env.RAZORPAY_KEY_ID, orderId: o.id, amount: b.advance_paise, code: b.code, token: b.token, description: HOME_NAME[b.home as Home], name: b.name, phone: b.phone, email: b.email });

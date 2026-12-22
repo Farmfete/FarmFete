@@ -4,6 +4,7 @@ import { addDays, isDate, nightsBetween, today, fy } from "./dates.ts";
 import { one, pool, rows, tx, type Db } from "./db.ts";
 import { cancelPercent, nightPrice, quote, type Rule } from "./pricing.ts";
 import { getConfig, getRules } from "./settings.ts";
+import { MEALS, mealPrice, mealsOpen, mealsTotal, mostPlates, type Meal, type MealChoice } from "./meals.ts";
 
 /** A problem worth showing to the person, as opposed to a fault. */
 export class UserError extends Error {}
@@ -52,7 +53,7 @@ export async function calendar(from: string, to: string) {
 }
 
 const newCode = () => "FF" + Array.from(randomBytes(5), (b) => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b % 31]).join("");
-export async function createBooking(s: StayInput, person: Person, o: { source: string; hold?: boolean; visitor?: string; totalPaise?: number; expectPaise?: number; past?: boolean }) {
+export async function createBooking(s: StayInput, person: Person, o: { source: string; hold?: boolean; visitor?: string; totalPaise?: number; expectPaise?: number; past?: boolean; meals?: MealChoice | null }) {
   return tx(async (db) => {
     const cfg = await getConfig(db), rules: Rule[] = await getRules(db);
     checkStay(s, cfg, { past: o.past }); const p = checkPerson(person);
@@ -68,8 +69,21 @@ export async function createBooking(s: StayInput, person: Person, o: { source: s
       values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, case when $14='hold' then clock_timestamp() + make_interval(mins => $19) end, $20) returning *`,
       [newCode(), randomBytes(18).toString("base64url"), s.home, s.checkIn, s.checkOut, s.adults, s.children, s.infants, p.name, p.phone, p.email, p.notes, o.source, o.hold ? "hold" : "confirmed", JSON.stringify(q), q.totalPaise, q.gstPct, q.advancePaise, cfg.holdMinutes, o.visitor ?? null], db);
     await claim(db, s.home, nightsBetween(s.checkIn, s.checkOut), "booking_id", b.id);
+    if (o.meals?.picks?.length) await saveMeals(db, b, cfg, o.meals);
     return b;
   });
+}
+
+/** Replaces the guest's meal requests, leaving any already on the bill. Meals are paid at check-out, so they never change the advance. */
+export async function saveMeals(db: Db, b: any, cfg: Config, v: MealChoice) {
+  if (!mealsOpen(b.check_in)) throw new UserError("Meals need 24 hours’ notice before check-in. Please message us and we’ll see what the kitchen can do.");
+  const days = nightsBetween(b.check_in, b.check_out), picks = [...new Set(Array.isArray(v?.picks) ? v.picks : [])];
+  for (const p of picks) { const [d, m, x] = String(p).split(":"); if (x !== undefined || !days.includes(d) || !MEALS.includes(m as Meal)) throw new UserError("Choose meals for the days of your stay."); }
+  if (!Number.isInteger(v.people) || v.people < 1 || v.people > mostPlates(cfg.max, b.home)) throw new UserError("Check how many people are eating.");
+  if ((v.shown ?? null) !== mealsTotal(cfg, { ...v, picks })) throw new UserError("Meal charges have just changed. Please refresh the page and check them.");
+  await db.query("delete from meal_orders where booking_id=$1 and charge_id is null", [b.id]);
+  for (const p of picks) { const [d, m] = p.split(":"); await db.query("insert into meal_orders(booking_id,day,meal,people,price_paise) values($1,$2,$3,$4,$5) on conflict (booking_id,day,meal) do nothing", [b.id, d, m, v.people, mealPrice(cfg, m as Meal)]); }
+  await db.query("update bookings set meal_notes=$2 where id=$1", [b.id, String(v.notes ?? "").trim().slice(0, 1000) || null]);
 }
 
 /** Lets go of a hold when starting the payment failed. */
@@ -117,6 +131,7 @@ export async function changeStay(id: number, s: StayInput, totalPaise: number | 
     const q = quote(s, cfg, await getRules(db)); if (totalPaise != null) q.totalPaise = totalPaise;
     q.gstPct = b.gst_pct;
     await db.query("update bookings set home=$2,check_in=$3,check_out=$4,adults=$5,children=$6,infants=$7,quote=$8,total_paise=$9,status='confirmed' where id=$1", [id, s.home, s.checkIn, s.checkOut, s.adults, s.children, s.infants, JSON.stringify(q), q.totalPaise]);
+    await db.query("delete from meal_orders where booking_id=$1 and charge_id is null and (day < $2 or day >= $3)", [id, s.checkIn, s.checkOut]);
   });
 }
 
