@@ -1,3 +1,4 @@
+import { MENU_DEFAULT } from "./menu-default.ts";
 /** Website words the owner can edit. Each has a label for the dashboard. */
 export const CONTENT_FIELDS = {
   heroTitle: ["Home page: headline", "A whole farm by the lake, for your people only"],
@@ -9,15 +10,16 @@ export const CONTENT_FIELDS = {
   farmText: ["Entire Farm: description", "Both villas and the full two acres, with nobody else on the property. The price is both villas together, less 10%."],
   foodTitle: ["Food: heading", "Fresh vegetarian meals from our own kitchen"],
   foodText: ["Food: text", "Breakfast is on us for every guest. Lunch, high tea and dinner are cooked by our in-house chef and charged separately, à la carte or per person. The kitchen is vegetarian only and closes at midnight. Tell us about special requests 24 to 48 hours ahead so we can source what you need."],
-  menuTitle: ["Menu page: heading", "What we’ll cook for you"],
-  menuText: ["Menu page: introduction", "Every meal follows the format below. Pick the dishes you’d like from each line and our chef will make them fresh. Everything is vegetarian."],
-  menu: ["Menu format (meal name on one line, one item on each line below it, then an empty line)", "Lunch\nA choice of beverage\nA choice of soup or appetizer\nA choice of salad\nA choice of add-on sides\nAny 2 main course dishes\nA choice of dal\nA choice of assorted breads\nA choice from a variety of rice\nDessert: day’s sweet with ice cream\n\nHigh tea\nAny 2 light bite appetizers\nAny 2 beverages\n\nDinner\nA choice of beverage\nA choice of soup\nA choice of salad\nA choice of add-on sides\nAny 2 appetizers\nAny 2 main course dishes\nA choice of dal\nA choice of assorted breads\nA choice from a variety of rice\nDessert: day’s sweet with ice cream\n\nBreakfast\nA choice of beverage\nA choice of paratha\nAny 2 breakfast dishes\nFresh fruits"],
-  menuNote: ["Menu page: notice period", "Please tell us your menu at least 24 hours before check-in, so the kitchen can plan for it."],
+  menuTitle: ["Food page: heading", "What we’ll cook for you"],
+  menuText: ["Food page: introduction", "Our chef cooks fresh vegetarian food from our own kitchen, from masala poha in the morning to dal makhni under the lights. Choose your dishes before you arrive and we’ll have everything ready."],
+  dishes: ["Dishes and prices. One dish on each line: name | price | description | what it counts as (beverage, soup, appetizer, light bite, salad, side, main course, dal, bread, rice, paratha, breakfast dish or dessert). Leave an empty line before each new section name", MENU_DEFAULT],
+  menuFile: ["Printed menu link (leave empty to hide)", "/menu/FarmFete-Menu.pdf"],
+  menuNote: ["Food page: notice period", "Please tell us your menu at least 24 hours before check-in, so the kitchen can plan for it."],
   eventsTitle: ["Events: heading", "Birthdays, haldis, offsites and long dinners on the lawn"],
   eventsText: ["Events: text", "Hosting gives you the entire property and all its amenities for 24 hours, with a chef, service staff and caretakers. Outside catering is allowed with a surcharge."],
   daycationText: ["Daycation: text", "Come for the day with lunch, high tea and the pools. Message us with your date and group size for a price."],
   houseRules: ["House rules (one rule on each line)", "Check-in is from 12:30 pm and check-out is by 10:30 am.\nPets are welcome.\nSmoking is outdoors only.\nThe kitchen is vegetarian, and outside food isn’t allowed during stays.\nA fee may be charged for damage or unusual cleaning."],
-  faq: ["Common questions (question on one line, answer below it, then an empty line)", "What are the check-in and check-out times?\nCheck-in is from 12:30 pm and check-out is by 10:30 am.\n\nIs breakfast included?\nYes. Breakfast is complimentary for every guest. Other meals are charged separately and can be settled at check-out.\n\nWhat do you serve for lunch and dinner, and what does it cost?\nOur menu format and charges are at farmfete.in/menu. You can add lunch, high tea or dinner while you book, or later from your booking page, up to 24 hours before check-in. You pay for them at check-out.\n\nHow do children count?\nChildren under 5 stay free. Children aged 5 and over count as guests, and pay the extra-guest charge if your group is larger than the number included.\n\nCan we bring our pets?\nYes, pets are welcome.\n\nCan we bring our own food?\nOutside food isn’t allowed for stays. For events, outside catering is possible with a surcharge.\n\nIs smoking allowed?\nOnly outdoors.\n\nWhat happens in a power cut?\nA diesel generator keeps the lights and some power points running.\n\nIs there a room for our driver?\nNot on the property. Tell us in advance and we’ll help you arrange something nearby."],
+  faq: ["Common questions (question on one line, answer below it, then an empty line)", "What are the check-in and check-out times?\nCheck-in is from 12:30 pm and check-out is by 10:30 am.\n\nIs breakfast included?\nYes. Breakfast is complimentary for every guest. Other meals are charged separately and can be settled at check-out.\n\nWhat do you serve for lunch and dinner, and what does it cost?\nOur menu and charges are at farmfete.in/menu, where you can also choose your dishes. You can add lunch, high tea or dinner while you book, or later from your booking page, up to 24 hours before check-in. You pay for them at check-out.\n\nHow do children count?\nChildren under 5 stay free. Children aged 5 and over count as guests, and pay the extra-guest charge if your group is larger than the number included.\n\nCan we bring our pets?\nYes, pets are welcome.\n\nCan we bring our own food?\nOutside food isn’t allowed for stays. For events, outside catering is possible with a surcharge.\n\nIs smoking allowed?\nOnly outdoors.\n\nWhat happens in a power cut?\nA diesel generator keeps the lights and some power points running.\n\nIs there a room for our driver?\nNot on the property. Tell us in advance and we’ll help you arrange something nearby."],
   petsTitle: ["Pets: heading (leave both pets boxes empty to hide this section)", "Bring the dog"],
   petsText: ["Pets: text", "Pets are welcome in the villas and on the lawns."],
   visitTitle: ["Getting here: heading", "Beside Kurud Dam, 20 minutes from Raipur"],
@@ -31,17 +33,16 @@ export const CONTENT_FIELDS = {
 } as const;
 export type Content = Record<keyof typeof CONTENT_FIELDS, string>;
 export const DEFAULT_CONTENT = Object.fromEntries(Object.entries(CONTENT_FIELDS).map(([k, v]) => [k, v[1]])) as Content;
-export type Photos = { hero: string; papa: string[]; nest: string[]; farm: string[]; food: string; events: string; visit: string; gallery: string[] };
-export const DEFAULT_PHOTOS: Photos = { hero: "", papa: [], nest: [], farm: [], food: "", events: "", visit: "", gallery: [] };
+export type Photos = { menu: string[]; hero: string; papa: string[]; nest: string[]; farm: string[]; food: string; events: string; visit: string; gallery: string[] };
+export const DEFAULT_PHOTOS: Photos = { menu: [], hero: "", papa: [], nest: [], farm: [], food: "", events: "", visit: "", gallery: [] };
 /** The home page video is kept in pieces of up to 3 MB, 15 MB in all. */
 export const VIDEO_PART = 3 * 1024 * 1024, VIDEO_PARTS = 5;
 export type Video = { id: string; parts: number };
-export const PHOTO_SLOTS: Record<keyof Photos, string> = { hero: "Home page, main photo", papa: "Papa’s Villa", nest: "The Nest", farm: "Entire Farm", food: "Food", events: "Events", visit: "Getting here", gallery: "Gallery" };
+export const PHOTO_SLOTS: Record<keyof Photos, string> = { hero: "Home page, main photo", papa: "Papa’s Villa", nest: "The Nest", farm: "Entire Farm", food: "Home page, food", menu: "Food page (the first is the big one at the top)", events: "Events", visit: "Getting here", gallery: "Gallery" };
 
 /** Rules: one per line. Questions: the question on one line, the answer below it, then an empty line. */
 export const ruleLines = (t: string) => t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 export const faqItems = (t: string): [string, string][] => t.split(/\r?\n\s*\r?\n/).map(ruleLines).filter((l) => l.length > 1).map(([q, ...a]) => [q, a.join(" ")]);
-export const menuSections = (t: string): [string, string[]][] => t.split(/\r?\n\s*\r?\n/).map(ruleLines).filter((l) => l.length > 1).map(([h, ...i]) => [h, i]);
 /** Turns web addresses inside an answer into links. */
 export const linkParts = (t: string): { text: string; href?: string }[] => t.split(/((?:https:\/\/)?(?:www\.)?farmfete\.in(?:\/[\w#/-]*)?|https:\/\/[^\s]*[^\s.,;)])/).filter(Boolean).map((x) => { const own = /^(?:https:\/\/)?(?:www\.)?farmfete\.in(\/.*)?$/.exec(x); return own ? { text: x, href: own[1] ?? "/" } : x.startsWith("https://") ? { text: x, href: x } : { text: x }; });
 export const wa = (phone: string, text: string) => `https://wa.me/91${phone.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(text)}`;

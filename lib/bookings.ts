@@ -3,8 +3,9 @@ import { HOMES, HOME_NAME, units, type Config, type Home, type Unit } from "./co
 import { addDays, isDate, nightsBetween, today, fy } from "./dates.ts";
 import { one, pool, rows, tx, type Db } from "./db.ts";
 import { cancelPercent, nightPrice, quote, type Rule } from "./pricing.ts";
-import { getConfig, getRules } from "./settings.ts";
+import { getConfig, getContent, getRules } from "./settings.ts";
 import { MEALS, mealPrice, mealsOpen, mealsTotal, mostPlates, type Meal, type MealChoice } from "./meals.ts";
+import { byKind, cleanDishes, countDishes, parseMenu } from "./menu.ts";
 
 /** A problem worth showing to the person, as opposed to a fault. */
 export class UserError extends Error {}
@@ -69,7 +70,7 @@ export async function createBooking(s: StayInput, person: Person, o: { source: s
       values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, case when $14='hold' then clock_timestamp() + make_interval(mins => $19) end, $20) returning *`,
       [newCode(), randomBytes(18).toString("base64url"), s.home, s.checkIn, s.checkOut, s.adults, s.children, s.infants, p.name, p.phone, p.email, p.notes, o.source, o.hold ? "hold" : "confirmed", JSON.stringify(q), q.totalPaise, q.gstPct, q.advancePaise, cfg.holdMinutes, o.visitor ?? null], db);
     await claim(db, s.home, nightsBetween(s.checkIn, s.checkOut), "booking_id", b.id);
-    if (o.meals?.picks?.length) await saveMeals(db, b, cfg, o.meals);
+    if (o.meals && (o.meals.picks?.length || countDishes(o.meals.dishes))) await saveMeals(db, b, cfg, o.meals);
     return b;
   });
 }
@@ -83,7 +84,8 @@ export async function saveMeals(db: Db, b: any, cfg: Config, v: MealChoice) {
   if ((v.shown ?? null) !== mealsTotal(cfg, { ...v, picks })) throw new UserError("Meal charges have just changed. Please refresh the page and check them.");
   await db.query("delete from meal_orders where booking_id=$1 and charge_id is null", [b.id]);
   for (const p of picks) { const [d, m] = p.split(":"); await db.query("insert into meal_orders(booking_id,day,meal,people,price_paise) values($1,$2,$3,$4,$5) on conflict (booking_id,day,meal) do nothing", [b.id, d, m, v.people, mealPrice(cfg, m as Meal)]); }
-  await db.query("update bookings set meal_notes=$2 where id=$1", [b.id, String(v.notes ?? "").trim().slice(0, 1000) || null]);
+  const ordered = (await rows("select distinct meal from meal_orders where booking_id=$1", [b.id], db)).map((r) => r.meal), dishes = cleanDishes(v.dishes, byKind(parseMenu((await getContent(db)).dishes)), [...ordered, "breakfast"]);
+  await db.query("update bookings set meal_notes=$2, meal_dishes=$3 where id=$1", [b.id, String(v.notes ?? "").trim().slice(0, 1000) || null, countDishes(dishes) ? JSON.stringify(dishes) : null]);
 }
 
 /** Lets go of a hold when starting the payment failed. */

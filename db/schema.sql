@@ -58,6 +58,7 @@ create table if not exists meal_orders (
   day date not null, meal text not null check (meal in ('lunch','tea','dinner')), people int not null check (people > 0),
   price_paise bigint check (price_paise > 0), charge_id bigint references charges on delete set null, created_at timestamptz not null default now(), unique (booking_id, day, meal));
 alter table bookings add column if not exists meal_notes text;
+alter table bookings add column if not exists meal_dishes jsonb;
 create table if not exists expenses (id bigint generated always as identity primary key, spent_on date not null, category text not null, description text not null,
   paid_to text, amount_paise bigint not null check (amount_paise > 0), account text not null check (account in ('cash','bank')), created_by text, created_at timestamptz not null default now());
 create table if not exists transfers (id bigint generated always as identity primary key, moved_on date not null,
