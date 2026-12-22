@@ -62,7 +62,7 @@ table{border-collapse:collapse;width:100%;font:400 1rem/1.4 var(--ui)}th{text-al
 .booker{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:clamp(24px,4vw,64px);align-items:start}@media(max-width:980px){.booker{grid-template-columns:1fr}}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;padding:0;margin:0 0 26px}.pick label{border:1.5px solid var(--sand);border-radius:6px;padding:14px 16px;cursor:pointer;font:400 .95rem/1.4 var(--ui)}.pick b{display:block;font:400 1.35rem/1.2 var(--display)}
 .pick input{position:absolute;opacity:0}.pick label:has(:checked){background:var(--c);color:var(--ivory);border-color:var(--c)}.pick label:has(:focus-visible){outline:3px solid var(--clay);outline-offset:2px}@media(max-width:560px){.pick{grid-template-columns:1fr}}
-.months{display:grid;grid-template-columns:1fr 1fr;gap:34px}@media(max-width:700px){.months{grid-template-columns:1fr}}
+.months{display:grid;grid-template-columns:1fr 1fr;gap:34px}.booker>div:first-child{container-type:inline-size}@container (max-width:680px){.months{grid-template-columns:1fr}}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.mhead button{min-width:48px}
 .month h3{text-align:center;margin-bottom:10px;font-size:1.3rem}.days{display:grid;grid-template-columns:repeat(7,1fr);row-gap:3px;text-align:center;font:400 .85rem var(--ui)}.days span{color:#6d6757;padding:4px 0}
 .day{border:0;background:none;padding:8px 0 6px;min-height:54px;cursor:pointer;font:500 1rem/1.15 var(--ui);border-radius:4px}.day small{display:block;font:400 .72rem var(--ui);color:#5d5849;margin-top:3px}.day:hover:not(:disabled){background:var(--linen)}
